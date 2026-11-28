@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>살까 말까</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --card: #ffffff;
+    --ink: #14213d;
+    --muted: #6b6f7a;
+    --line: #e3ded3;
+    --accent: #c8102e;
+    --buy: #1f7a4d;
+    --buy-bg: #e3f3ea;
+    --wait: #b42318;
+    --wait-bg: #fdecea;
+    --even: #8a6a00;
+    --even-bg: #fbf3d5;
+    --sale: #c8102e;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Malgun Gothic", sans-serif;
+    -webkit-text-size-adjust: 100%; }
+  body { padding-bottom: env(safe-area-inset-bottom); }
+  button, input, select { font: inherit; color: inherit; }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* 상단 */
+  header { position: sticky; top: 0; z-index: 5; background: var(--ink); color: #fff;
+    padding: calc(env(safe-area-inset-top) + 12px) 16px 12px; }
+  .top { display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-weight: 800; font-size: 20px; letter-spacing: -0.5px; }
+  .brand span { color: #ffb703; }
+  .icon-btn { background: transparent; border: 0; color: #fff; font-size: 20px; padding: 6px 8px; cursor: pointer; }
+  .meta { font-size: 12px; opacity: .75; margin-top: 4px; }
+  .search { margin-top: 10px; display: flex; gap: 8px; }
+  .search input { flex: 1; border: 0; border-radius: 10px; padding: 11px 12px; font-size: 16px; color: var(--ink); }
+  .chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 16px; scrollbar-width: none; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px;
+    padding: 6px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+
+  main { padding: 0 12px 24px; max-width: 640px; margin: 0 auto; }
+  .notice { font-size: 12px; color: var(--muted); padding: 2px 4px 10px; line-height: 1.5; }
+  .empty { text-align: center; color: var(--muted); padding: 48px 16px; line-height: 1.7; }
+
+  /* 상품 카드 */
+  .item { background: var(--card); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px;
+    border: 1px solid var(--line); cursor: pointer; display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+  .item:active { transform: scale(.99); }
+  .name { font-size: 15px; font-weight: 600; line-height: 1.35; }
+  .star { border: 0; background: none; font-size: 20px; color: #c9c3b6; cursor: pointer; padding: 0 2px; align-self: start; }
+  .star.on { color: #e0a100; }
+  .row2 { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .price { font-size: 14px; }
+  .price s { color: var(--muted); margin-right: 4px; font-size: 12px; }
+  .unit { font-weight: 800; font-size: 17px; }
+  .unit small { font-weight: 500; font-size: 12px; color: var(--muted); }
+  .tags { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+  .badge { background: var(--sale); color: #fff; border-radius: 6px; padding: 1px 6px; font-weight: 700; }
+  .cat { color: var(--muted); }
+
+  /* 비교 시트 */
+  .sheet-bg { position: fixed; inset: 0; background: rgba(20,33,61,.45); z-index: 20; display: none; }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; background: var(--bg);
+    border-radius: 18px 18px 0 0; padding: 8px 16px calc(env(safe-area-inset-bottom) + 18px);
+    max-height: 92vh; overflow-y: auto; transform: translateY(100%); transition: transform .22s ease; max-width: 640px; margin: 0 auto; }
+  .sheet.open { transform: translateY(0); }
+  .grab { width: 40px; height: 4px; background: #cfc8b9; border-radius: 2px; margin: 4px auto 12px; }
+  .sheet h2 { font-size: 16px; margin: 0 0 4px; line-height: 1.4; }
+  .ref { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.6; margin: 10px 0 14px; }
+  .ref b { font-size: 15px; }
+  .label { font-size: 13px; font-weight: 700; margin: 12px 0 6px; }
+  .tabs { display: flex; background: #e8e3d8; border-radius: 10px; padding: 3px; }
+  .tabs button { flex: 1; border: 0; background: transparent; padding: 8px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+  .tabs button.on { background: var(--card); font-weight: 700; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .field { display: flex; gap: 8px; margin-top: 8px; }
+  .field input, .field select { flex: 1; min-width: 0; border: 1px solid var(--line); background: var(--card);
+    border-radius: 10px; padding: 12px; font-size: 18px; }
+  .field select { flex: 0 0 96px; font-size: 16px; }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+
+  .verdict { border-radius: 14px; padding: 16px; margin-top: 16px; display: none; }
+  .verdict .big { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+  .verdict .sub { font-size: 14px; margin-top: 6px; line-height: 1.55; }
+  .verdict.buy { background: var(--buy-bg); color: var(--buy); }
+  .verdict.wait { background: var(--wait-bg); color: var(--wait); }
+  .verdict.even { background: var(--even-bg); color: var(--even); }
+  .extra { font-size: 12.5px; color: var(--muted); margin-top: 10px; line-height: 1.6; }
+  .close { width: 100%; margin-top: 16px; border: 0; background: var(--ink); color: #fff; border-radius: 12px; padding: 13px; font-size: 15px; cursor: pointer; }
+  a.link { color: var(--ink); font-size: 12.5px; }
+
+  /* 설정 */
+  .settings { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-top: 12px; }
+  .settings h3 { margin: 0 0 6px; font-size: 16px; }
+  .settings label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 4px; }
+  .settings input { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 11px; font-size: 15px; }
+  .btn { border: 0; border-radius: 10px; padding: 12px 14px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .btn.main { background: var(--ink); color: #fff; width: 100%; margin-top: 16px; }
+  .btn.sub { background: #e8e3d8; width: 100%; margin-top: 8px; }
+  .err { color: var(--wait); font-size: 13px; margin-top: 10px; line-height: 1.5; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="top">
+    <div class="brand">살까 <span>말까</span></div>
+    <div>
+      <button class="icon-btn" id="btnReload" title="새로고침">↻</button>
+      <button class="icon-btn" id="btnSettings" title="설정">⚙</button>
+    </div>
+  </div>
+  <div class="meta" id="meta">데이터를 불러오는 중…</div>
+  <div class="search"><input id="q" type="search" placeholder="상품 검색 (예: 화장지, 삼겹살, 우유)" autocomplete="off"></div>
+</header>
+
+<div class="chips" id="chips"></div>
+<main id="main"></main>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"></div>
+
+<script>
+/* =========================================================
+   살까 말까 — 코스트코 가격 기준으로 지금 살지 판단하는 웹앱
+   데이터: 비공개 저장소의 prices.json (GitHub API + 읽기 전용 토큰)
+   ========================================================= */
+
+// ---- 기본 설정 ----
+const DEFAULTS = { owner: "fallwind79-debug", repo: "costco-price", threshold: 10 };
+const LS = { cfg: "sm_cfg", data: "sm_data", fav: "sm_fav" };
+
+// 표준 단위별로 이마트에서 입력할 수 있는 단위 (이름, 표준 단위 대비 배수)
+const UNIT_INPUTS = {
+  "100g":  { std: 100, opts: [["g", 1], ["kg", 1000]] },
+  "100ml": { std: 100, opts: [["ml", 1], ["L", 1000]] },
+  "10m":   { std: 10,  opts: [["m", 1]] },
+  "10매":  { std: 10,  opts: [["매", 1]] },
+  "1개":   { std: 1,   opts: [["개", 1]] },
+};
+
+// ---- 저장소(localStorage) 도우미: 실패해도 앱이 멈추지 않게 ----
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+};
+
+let cfg = Object.assign({}, DEFAULTS, store.get(LS.cfg, {}));
+let favs = new Set(store.get(LS.fav, []));
+let DATA = null;          // { updated, items }
+let isDemo = false;
+let activeCat = "★";      // 처음엔 즐겨찾기, 없으면 전체
+let query = "";
+
+const $ = (id) => document.getElementById(id);
+const won = (n) => (n == null ? "-" : Math.round(n).toLocaleString("ko-KR") + "원");
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmtDate = (iso) => { if (!iso) return ""; const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}`; };
+
+// ---- 데이터 불러오기 ----
+async function loadData(force) {
+  if (isDemo) return render();
+  if (!cfg.token) { showSettings("처음 한 번, 데이터 저장소를 읽을 토큰을 넣어 주세요."); return; }
+
+  const cached = store.get(LS.data, null);
+  if (cached && !force) { DATA = cached; render(); }
+
+  $("meta").textContent = "최신 데이터 확인 중…";
+  try {
+    const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/prices.json`;
+    const res = await fetch(url, { headers: { Authorization: `Bearer ${cfg.token}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" });
+    if (res.status === 401) throw new Error("토큰이 올바르지 않거나 만료됐어요. 설정에서 다시 넣어 주세요.");
+    if (res.status === 404) throw new Error("저장소나 prices.json을 찾지 못했어요. 계정 이름, 저장소 이름, 토큰 권한을 확인해 주세요.");
+    if (!res.ok) throw new Error(`불러오기 실패 (HTTP ${res.status})`);
+    DATA = await res.json();
+    store.set(LS.data, DATA);
+    render();
+  } catch (e) {
+    if (DATA) { render(`오프라인: 저장해 둔 데이터를 보여 줘요. (${e.message})`); }
+    else showSettings(e.message);
+  }
+}
+
+// ---- 화면 그리기 ----
+function render(warn) {
+  if (!DATA) return;
+  const upd = new Date(DATA.updated);
+  $("meta").textContent = (isDemo ? "데모 데이터 · " : "") +
+    `${upd.getMonth() + 1}월 ${upd.getDate()}일 ${String(upd.getHours()).padStart(2, "0")}:${String(upd.getMinutes()).padStart(2, "0")} 기준 · 상품 ${DATA.items.length.toLocaleString()}개` +
+    (warn ? ` · ⚠ ${warn}` : "");
+
+  // 카테고리 칩
+  const cats = [...new Set(DATA.items.map((i) => i.category))];
+  if (activeCat === "★" && favs.size === 0 && !query) activeCat = "할인";
+  const chipList = ["★", "할인", "전체", ...cats];
+  $("chips").innerHTML = chipList.map((c) => {
+    const label = c === "★" ? `★ 즐겨찾기 ${favs.size}` : c;
+    return `<button class="chip ${c === activeCat ? "on" : ""}" data-cat="${esc(c)}">${esc(label)}</button>`;
+  }).join("");
+
+  // 목록 필터
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let list = DATA.items.filter((it) => {
+    // 상품명에 없어도 카테고리 이름으로 찾을 수 있게 (예: '화장지' → 메가롤)
+    if (words.length) { const hay = (it.name + " " + it.category).toLowerCase(); return words.every((w) => hay.includes(w)); }
+    if (activeCat === "★") return favs.has(it.code);
+    if (activeCat === "할인") return it.on_sale;
+    if (activeCat === "전체") return true;
+    return it.category === activeCat;
+  });
+  // 정렬: 같은 단위끼리 묶고, 단위가격 싼 순
+  list.sort((a, b) => (a.unit || "").localeCompare(b.unit || "") || a.unit_price - b.unit_price);
+  const total = list.length;
+  list = list.slice(0, 200);
+
+  const note = `<div class="notice">코스트코 <b>온라인몰 가격(배송비 포함)</b> 기준이에요. 매장가는 더 낮을 수 있어요. 상품을 누르면 이마트 가격과 비교해요.</div>`;
+  if (!total) {
+    const msg = activeCat === "★" && !words.length
+      ? "즐겨찾기가 비어 있어요.<br>자주 사는 상품의 ☆를 눌러 두면 여기 모여요."
+      : "검색 결과가 없어요.<br>더 짧은 단어로 검색해 보세요. (예: '크리넥스 화장지' → '화장지')";
+    $("main").innerHTML = note + `<div class="empty">${msg}</div>`;
+    return;
+  }
+  $("main").innerHTML = note + list.map(cardHTML).join("") +
+    (total > list.length ? `<div class="empty">상위 ${list.length}개만 표시했어요. 검색어를 더 구체적으로 입력해 보세요.</div>` : "");
+}
+
+function cardHTML(it) {
+  const s = it.stats;
+  const tags = [];
+  if (it.on_sale) tags.push(`<span class="badge">할인 ${won(it.base_price - it.price)}${it.discount_end ? ` · ~${fmtDate(it.discount_end)}` : ""}</span>`);
+  if (s && s.days >= 2) tags.push(`기록 ${s.days}일 · 최저 ${won(s.min)}`);
+  tags.push(`<span class="cat">${esc(it.category)}</span>`);
+  return `<div class="item" data-code="${esc(it.code)}">
+    <div class="name">${esc(it.name)}</div>
+    <button class="star ${favs.has(it.code) ? "on" : ""}" data-star="${esc(it.code)}" aria-label="즐겨찾기">${favs.has(it.code) ? "★" : "☆"}</button>
+    <div class="row2">
+      <div class="price num">${it.on_sale ? `<s>${won(it.base_price)}</s>` : ""}${won(it.price)}</div>
+      <div class="unit num">${won(it.unit_price)} <small>/ ${esc(it.unit)}</small></div>
+    </div>
+    <div class="tags">${tags.join("")}</div>
+  </div>`;
+}
+
+// ---- 비교 시트 ----
+let cur = null, mode = "total";
+
+function openSheet(code) {
+  cur = DATA.items.find((i) => i.code === code);
+  if (!cur) return;
+  const ui = UNIT_INPUTS[cur.unit];
+  const s = cur.stats;
+  let hist = "";
+  if (s && s.days >= 2) {
+    // 이력의 최저가를 단위가격으로 환산 (용량은 같으므로 비례)
+    const minUnit = cur.unit_price * (s.min / cur.price);
+    hist = `<br>기록 ${s.days}일 동안 가격 ${won(s.min)} ~ ${won(s.max)} (평균 ${won(s.avg)})` +
+      (s.min < cur.price ? `<br>최저가 때 단위가격은 <b>${won(minUnit)}</b>이었어요.` : "") +
+      (s.last_sale ? `<br>마지막 할인: ${s.last_sale}` : "<br>기록 기간 중 할인 없음");
+  } else {
+    hist = `<br><span style="color:var(--muted)">가격 이력은 아직 쌓이는 중이에요.</span>`;
+  }
+
+  $("sheet").innerHTML = `
+    <div class="grab"></div>
+    <h2>${esc(cur.name)}</h2>
+    <div class="ref num">
+      코스트코 단위가격 <b>${won(cur.unit_price)}</b> / ${esc(cur.unit)} · 판매가 ${won(cur.price)}
+      ${cur.on_sale ? `<br><span class="badge">할인 중</span> 원래 ${won(cur.base_price)}${cur.discount_end ? `, ${fmtDate(cur.discount_end)}까지` : ""}` : ""}
+      ${hist}
+      ${cur.url ? `<br><a class="link" href="${esc(cur.url)}" target="_blank" rel="noopener">코스트코에서 보기 ↗</a>` : ""}
+    </div>
+
+    <div class="label">지금 보고 있는 이마트 상품</div>
+    ${ui ? `
+    <div class="tabs">
+      <button data-mode="total" class="${mode === "total" ? "on" : ""}">가격 + 용량</button>
+      <button data-mode="unit" class="${mode === "unit" ? "on" : ""}">가격표 단위가격</button>
+    </div>
+    <div id="inputs"></div>` : `<div class="hint">이 상품은 단위(${esc(cur.unit)})를 자동 비교할 수 없어요.</div>`}
+
+    <div class="verdict" id="verdict"></div>
+    <button class="close" id="btnClose">닫기</button>`;
+  if (ui) drawInputs();
+  $("sheetBg").style.display = "block";
+  requestAnimationFrame(() => $("sheet").classList.add("open"));
+}
+
+function drawInputs() {
+  const ui = UNIT_INPUTS[cur.unit];
+  if (mode === "total") {
+    $("inputs").innerHTML = `
+      <div class="field"><input id="ePrice" type="number" inputmode="numeric" placeholder="판매가 (원)"></div>
+      <div class="field">
+        <input id="eQty" type="number" inputmode="decimal" placeholder="용량">
+        <select id="eUnit">${ui.opts.map(([n, f]) => `<option value="${f}">${n}</option>`).join("")}</select>
+      </div>
+      <div class="hint">예: 30롤 × 35m 화장지라면 용량에 1050, 단위 m.<br>여러 개 묶음은 총량으로 넣어 주세요.</div>`;
+  } else {
+    $("inputs").innerHTML = `
+      <div class="field"><input id="eUnitPrice" type="number" inputmode="numeric" placeholder="${esc(cur.unit)}당 가격 (원)"></div>
+      <div class="hint">이마트 가격표 아래쪽 작은 글씨의 단위가격을 넣어요.<br><b>단위가 ${esc(cur.unit)}인지 꼭 확인하세요.</b> 다르면 '가격 + 용량'을 쓰세요.</div>`;
+  }
+  $("inputs").querySelectorAll("input, select").forEach((el) => el.addEventListener("input", judge));
+  judge();
+}
+
+function judge() {
+  const v = $("verdict");
+  const ui = UNIT_INPUTS[cur.unit];
+  let eUnit = null, ePrice = null;
+  if (mode === "total") {
+    ePrice = parseFloat($("ePrice").value);
+    const qty = parseFloat($("eQty").value) * parseFloat($("eUnit").value);
+    if (ePrice > 0 && qty > 0) eUnit = (ePrice / qty) * ui.std;
+  } else {
+    eUnit = parseFloat($("eUnitPrice").value);
+    if (!(eUnit > 0)) eUnit = null;
+  }
+  if (eUnit == null) { v.style.display = "none"; return; }
+
+  const c = cur.unit_price;
+  const diff = (eUnit - c) / c * 100;      // +면 이마트가 비쌈
+  const T = Number(cfg.threshold) || 10;
+  let cls, big, sub;
+  if (diff <= 0) {
+    cls = "buy"; big = "지금 사세요";
+    sub = `이마트가 코스트코보다 <b>${Math.abs(diff).toFixed(0)}%</b> 싸요.`;
+  } else if (diff < T) {
+    cls = "even"; big = "비슷해요";
+    sub = `이마트가 <b>${diff.toFixed(0)}%</b> 비싸지만, 기준(${T}%)보다 작은 차이예요. 필요하면 사도 괜찮아요.`;
+  } else {
+    cls = "wait"; big = "코스트코까지 기다리세요";
+    sub = `코스트코가 <b>${diff.toFixed(0)}%</b> 싸요. 급하지 않다면 다음 코스트코 때 사세요.`;
+  }
+  let extra = `이마트 ${won(eUnit)} vs 코스트코 ${won(c)} (${esc(cur.unit)}당)`;
+  if (mode === "total" && diff > 0) {
+    const extraCost = ePrice - ePrice / (1 + diff / 100);
+    extra += `<br>이 상품을 이마트에서 사면 약 <b>${won(extraCost)}</b> 더 내는 셈이에요.`;
+  }
+  if (cur.on_sale && cur.discount_end) extra += `<br>코스트코 할인이 ${fmtDate(cur.discount_end)}에 끝나요. 그 전에 갈 수 있는지도 따져 보세요.`;
+  // 온라인가는 배송비가 포함돼 매장가보다 높을 수 있다 → 실제로는 코스트코가 더 유리할 수 있음
+  if (cls !== "wait") extra += `<br>코스트코 가격은 배송비 포함 온라인가예요. 매장가가 더 낮다면 실제로는 코스트코가 더 유리할 수 있어요.`;
+
+  v.className = "verdict " + cls;
+  v.style.display = "block";
+  v.innerHTML = `<div class="big">${big}</div><div class="sub">${sub}</div><div class="extra num">${extra}</div>`;
+}
+
+function closeSheet() {
+  $("sheet").classList.remove("open");
+  setTimeout(() => { $("sheetBg").style.display = "none"; }, 200);
+}
+
+// ---- 설정 화면 ----
+function showSettings(msg) {
+  closeSheet();
+  $("chips").innerHTML = "";
+  $("meta").textContent = "설정";
+  $("main").innerHTML = `
+    <div class="settings">
+      <h3>데이터 연결</h3>
+      <div class="hint">가격 데이터가 들어 있는 비공개 저장소를 읽기 위한 정보예요. 이 휴대폰 브라우저에만 저장돼요.</div>
+      <label>GitHub 계정 이름</label><input id="sOwner" value="${esc(cfg.owner)}" autocapitalize="off" autocorrect="off">
+      <label>데이터 저장소 이름</label><input id="sRepo" value="${esc(cfg.repo)}" autocapitalize="off" autocorrect="off">
+      <label>읽기 전용 토큰</label><input id="sToken" type="password" value="${esc(cfg.token || "")}" placeholder="github_pat_로 시작" autocapitalize="off" autocorrect="off">
+      <label>"기다리세요" 기준 (코스트코가 몇 % 이상 쌀 때)</label><input id="sTh" type="number" inputmode="numeric" value="${esc(cfg.threshold)}">
+      <button class="btn main" id="sSave">저장하고 불러오기</button>
+      <button class="btn sub" id="sDemo">데모 데이터로 둘러보기</button>
+      ${msg ? `<div class="err">${esc(msg)}</div>` : ""}
+    </div>`;
+  $("sSave").onclick = () => {
+    cfg = { owner: $("sOwner").value.trim(), repo: $("sRepo").value.trim(), token: $("sToken").value.trim(),
+            threshold: Number($("sTh").value) || DEFAULTS.threshold };
+    store.set(LS.cfg, cfg);
+    isDemo = false;
+    loadData(true);
+  };
+  $("sDemo").onclick = () => { isDemo = true; DATA = demoData(); activeCat = "전체"; render(); };
+}
+
+// ---- 이벤트 ----
+$("q").addEventListener("input", (e) => { query = e.target.value; render(); });
+$("btnReload").onclick = () => loadData(true);
+$("btnSettings").onclick = () => showSettings();
+$("sheetBg").onclick = closeSheet;
+$("chips").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cat]"); if (!b) return;
+  activeCat = b.dataset.cat; query = ""; $("q").value = ""; render();
+});
+$("main").addEventListener("click", (e) => {
+  const st = e.target.closest("[data-star]");
+  if (st) {
+    e.stopPropagation();
+    const code = st.dataset.star;
+    favs.has(code) ? favs.delete(code) : favs.add(code);
+    store.set(LS.fav, [...favs]);
+    render();
+    return;
+  }
+  const card = e.target.closest("[data-code]");
+  if (card) openSheet(card.dataset.code);
+});
+$("sheet").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-mode]");
+  if (t) { mode = t.dataset.mode; openSheet(cur.code); return; }
+  if (e.target.id === "btnClose") closeSheet();
+});
+
+// ---- 데모 데이터 (실제 수집 결과에서 고른 예시) ----
+function demoData() {
+  const st = (days, min, max, avg, last) => ({ days, min, max, avg, sale_days: last ? 5 : 0, last_sale: last, first: "2026-09-01" });
+  return {
+    updated: new Date().toISOString(),
+    items: [
+      { code: "618582", category: "화장지/티슈", name: "크리넥스순수 3겹 화장지 35m x 24롤 x 2팩", price: 38790, base_price: 38790, on_sale: false, unit: "10m", unit_price: 231, stats: st(90, 31790, 38790, 37900, "2026-10-12"), url: "https://www.costco.co.kr/p/618582" },
+      { code: "718582", category: "화장지/티슈", name: "크리넥스 순수소프트 메가롤 40m x 30롤 x 2", price: 49990, base_price: 49990, on_sale: false, unit: "10m", unit_price: 208, stats: st(90, 49990, 49990, 49990, null), url: "https://www.costco.co.kr/p/718582" },
+      { code: "667625", category: "화장지/티슈", name: "깨끗한나라 화장지 30m x 30롤 x 2", price: 36990, base_price: 46990, on_sale: true, discount_end: "2026-12-06T14:59:59Z", unit: "10m", unit_price: 154, stats: st(90, 36990, 46990, 45200, "2026-11-29"), url: "https://www.costco.co.kr/p/667625" },
+      { code: "684832", category: "생활용품", name: "인라이프 대용량 포켓용 핫팩 170g x 30개", price: 12490, base_price: 14990, on_sale: true, discount_end: "2026-12-13T14:59:59Z", unit: "1개", unit_price: 416, stats: st(30, 12490, 14990, 14600, "2026-11-29"), url: "https://www.costco.co.kr/p/684832" },
+      { code: "669001", category: "정육/계란", name: "국내산 냉동 돈육 한입 삼겹살 (1.0kg x 2)", price: 39990, base_price: 39990, on_sale: false, unit: "100g", unit_price: 2000, stats: st(60, 35990, 39990, 39300, "2026-10-03"), url: "" },
+      { code: "669002", category: "정육/계란", name: "1등급 한우 불고기 2kg", price: 65900, base_price: 65900, on_sale: false, unit: "100g", unit_price: 3295, stats: null, url: "" },
+      { code: "675701", category: "즉석식품", name: "CJ 비비고 소고기 듬뿍 미역국 460g x 6", price: 20990, base_price: 20990, on_sale: false, unit: "100g", unit_price: 761, stats: st(45, 17990, 20990, 20500, "2026-10-20"), url: "" },
+      { code: "602065", category: "즉석식품", name: "CJ 비비고 소고기 미역국 500g x 6", price: 19990, base_price: 19990, on_sale: false, unit: "100g", unit_price: 666, stats: null, url: "" },
+    ],
+  };
+}
+
+// ---- 시작 ----
+loadData(false);
+</script>
+</body>
+</html>
